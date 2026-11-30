@@ -1,0 +1,22 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Dataset
+data/raw/
+data/processed/
+
+# Modelos entrenados
+models/*.pth
+models/*.pt
+
+# Python
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
