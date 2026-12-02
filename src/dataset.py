@@ -1,4 +1,4 @@
-import pathlib as Path  #para definir las rutas
+from pathlib import Path  #para definir las rutas
 import pandas as pd
 import torch
 
