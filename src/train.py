@@ -9,10 +9,7 @@ from src.dataset import create_dataloaders
 from src.model import create_model, unfreeze_last_layers
 
 
-# ==========================================
-# 1. CONFIGURACION
-# ==========================================
-
+#configuración de rutas y parámetros
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 MODEL_DIR = PROJECT_DIR / "models"
@@ -35,10 +32,7 @@ DEVICE = torch.device(
 print("Dispositivo:", DEVICE)
 
 
-# ==========================================
-# 2. FUNCION DE EVALUACION
-# ==========================================
-
+# evaluar el modelo en un conjunto de datos
 def evaluate(model, loader, criterion):
 
     model.eval()
@@ -53,17 +47,12 @@ def evaluate(model, loader, criterion):
 
             images = images.to(DEVICE)
             labels = labels.to(DEVICE)
-
             outputs = model(images)
 
             loss = criterion(outputs, labels)
-
             predictions = outputs.argmax(dim=1)
-
             loss_total += loss.item() * labels.size(0)
-
             correctos += (predictions == labels).sum().item()
-
             total += labels.size(0)
 
     average_loss = loss_total / total
@@ -71,10 +60,7 @@ def evaluate(model, loader, criterion):
 
     return average_loss, accuracy
 
-
-# ==========================================
-# 3. CONTROL DE BATCH NORMALIZATION
-# ==========================================
+#batch normalization layers congeladas durante la fase de entrenamiento
 
 def set_frozen_batchnorm_eval(model, phase):
 
@@ -106,10 +92,7 @@ def set_frozen_batchnorm_eval(model, phase):
             if isinstance(layer, nn.BatchNorm2d):
                 layer.eval()
 
-
-# ==========================================
-# 4. FUNCION DE ENTRENAMIENTO
-# ==========================================
+# ahora la función para entrenar el modelo en una fase específica (transfer learning o fine-tuning)
 
 def train_one_phase(
     model,
@@ -134,7 +117,6 @@ def train_one_phase(
     for epoch in range(epochs):
 
         model.train()
-
         set_frozen_batchnorm_eval(model, phase)
 
         loss_total = 0
@@ -147,22 +129,17 @@ def train_one_phase(
         )
 
         for images, labels in progress:
-
             images = images.to(DEVICE)
             labels = labels.to(DEVICE)
 
             optimizer.zero_grad()
 
             outputs = model(images)
-
             loss = criterion(outputs, labels)
-
             loss.backward()
-
             optimizer.step()
 
             predictions = outputs.argmax(dim=1)
-
             loss_total += loss.item() * labels.size(0)
 
             correctos += (
@@ -176,9 +153,7 @@ def train_one_phase(
             )
 
         train_loss = loss_total / total
-
         train_accuracy = 100 * correctos / total
-
         val_loss, val_accuracy = evaluate(
             model,
             val_loader,
@@ -198,7 +173,7 @@ def train_one_phase(
             f"Val Acc: {val_accuracy:.2f}%"
         )
 
-        # Guardar el mejor modelo de acuerdo
+        # guardar el mejor modelo de acuerdo
         # con su accuracy de validacion
 
         if val_accuracy > best_val_accuracy:
@@ -214,10 +189,8 @@ def train_one_phase(
 
     return history, best_val_accuracy
 
-
-# ==========================================
-# 5. EJECUCION PRINCIPAL
-# ==========================================
+# finalmente, la función principal que orquesta todo el proceso de entrenamiento y evaluación del modelo
+# help me pleaaaaaaseeee
 
 def main():
 
@@ -226,7 +199,7 @@ def main():
         create_dataloaders(BATCH_SIZE)
     )
 
-    # Crear modelo preentrenado
+    # modelo preentrenado 
     model = create_model(
         num_classes=38,
         freeze_backbone=True
@@ -236,10 +209,7 @@ def main():
 
     criterion = nn.CrossEntropyLoss()
 
-    # --------------------------------------
-    # ETAPA 1: TRANSFER LEARNING
-    # --------------------------------------
-
+    #transfer learning y fine-tuning en dos etapas 
     print("\nETAPA 1: TRANSFER LEARNING")
 
     optimizer = optim.AdamW(
@@ -259,7 +229,7 @@ def main():
         "best_head.pth"
     )
 
-    # Recuperar los mejores pesos de la primera etapa
+    # recuperar los mejores pesos de la primera etapa
     checkpoint = torch.load(
         MODEL_DIR / "best_head.pth",
         map_location=DEVICE,
@@ -270,10 +240,7 @@ def main():
 
     print("Mejor modelo de la primera etapa recuperado.")
 
-    # --------------------------------------
-    # ETAPA 2: FINE-TUNING
-    # --------------------------------------
-
+    # very very fine-tuning, descongelar las últimas capas y entrenar (si otra vez)
     print("\nETAPA 2: FINE-TUNING")
 
     model = unfreeze_last_layers(model)
@@ -298,10 +265,10 @@ def main():
         "best_finetune.pth"
     )
 
-    # --------------------------------------
-    # SELECCIONAR EL MEJOR MODELO
-    # --------------------------------------
-
+    # seleccionar el mejor modelo entre las dos etapas y guardarlo como "best_model.pth"
+    # el mero mero, el que manda, el que decide, el que tiene la última palabra, el que se lleva la corona, 
+    # el que se queda con el título de "mejor modelo" y se lo lleva a casa para presumirlo frente a todos los demás modelos 
+    # que no pudieron superar su desempeño en la validación.
     if best_finetune >= best_head:
         best_checkpoint = "best_finetune.pth"
         best_accuracy = best_finetune
@@ -325,10 +292,7 @@ def main():
     print(f"Mejor accuracy de validación: {best_accuracy:.2f}%")
     print(f"Mejor modelo: {best_checkpoint}")
 
-    # --------------------------------------
-    # GUARDAR HISTORIAL
-    # --------------------------------------
-
+    # guardar el historial de entrenamiento de ambas etapas en un archivo
     torch.save(
         {
             "head": history_head,
@@ -342,5 +306,7 @@ def main():
     print("Modelo guardado en:", MODEL_DIR)
 
 
+# funcion del main para ejecutar el script de entrenamiento
+# si la misma de siempre 
 if __name__ == "__main__":
     main()
